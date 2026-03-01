@@ -65,6 +65,94 @@ export const CSV_TOOL_DECLARATIONS = [
   },
 ];
 
+// ── Plot metric vs time (for channel videos JSON) ─────────────────────────────
+
+export const PLOT_METRIC_VS_TIME_DECLARATION = {
+  name: 'plot_metric_vs_time',
+  description:
+    'Plot a numeric metric (views, likes, comments, etc.) vs time for the channel videos the user has loaded. ' +
+    'Use when the user asks to plot or visualize any numeric field over time (e.g. "plot views over time", "chart likes vs date"). ' +
+    'Requires YouTube channel JSON data loaded in the conversation. Time is taken from publishedAt; metric must be an exact field name from the video objects (e.g. viewCount, likeCount, commentCount, durationSeconds).',
+  parameters: {
+    type: 'OBJECT',
+    properties: {
+      metric: {
+        type: 'STRING',
+        description:
+          'Exact numeric field name to plot on the Y-axis. Common: viewCount, likeCount, commentCount, durationSeconds. Use the exact key from the video objects.',
+      },
+    },
+    required: ['metric'],
+  },
+};
+
+// ── Compute stats for a numeric field in channel JSON ────────────────────────
+
+export const COMPUTE_STATS_JSON_DECLARATION = {
+  name: 'compute_stats_json',
+  description:
+    'Compute mean, median, standard deviation, min, and max for any numeric field in the loaded YouTube channel video data. ' +
+    'Use when the user asks for statistics, average, or distribution of a numeric column (e.g. "what\'s the average view count?", "stats for likes", "distribution of comments", "median duration"). ' +
+    'Requires YouTube channel JSON loaded in the conversation. Use the exact field name from the video objects: viewCount, likeCount, commentCount, durationSeconds.',
+  parameters: {
+    type: 'OBJECT',
+    properties: {
+      column: {
+        type: 'STRING',
+        description:
+          'Exact numeric field name from the video objects. Common: viewCount, likeCount, commentCount, durationSeconds. Use the exact key.',
+      },
+    },
+    required: ['column'],
+  },
+};
+
+// ── Play video (clickable card opens YouTube in new tab) ──────────────────────
+
+export const PLAY_VIDEO_DECLARATION = {
+  name: 'play_video',
+  description:
+    'When the user asks to "play" or "open" a video from the loaded YouTube channel data, use this tool to show a clickable card that opens the video on YouTube. ' +
+    'Requires YouTube channel JSON loaded in the conversation. The user can specify which video by: (1) ordinal position — e.g. "first video" = ordinal 1, "third" = 3; (2) partial title — e.g. "the asbestos video" use title_contains "asbestos"; (3) most viewed — use most_viewed true to pick the video with highest view count.',
+  parameters: {
+    type: 'OBJECT',
+    properties: {
+      ordinal: {
+        type: 'NUMBER',
+        description: '1-based position in the channel video list (1 = first, 2 = second). Use when the user says "first video", "second", "play #3", etc.',
+      },
+      title_contains: {
+        type: 'STRING',
+        description: 'Substring to match in the video title (case-insensitive). Use when the user refers to a video by topic, e.g. "asbestos video", "play the jet engines one".',
+      },
+      most_viewed: {
+        type: 'BOOLEAN',
+        description: 'If true, select the video with the highest view count. Use when the user says "most viewed", "play the most popular", etc.',
+      },
+    },
+  },
+};
+
+// ── Image generation tool (used when user attaches an anchor image) ───────────
+
+export const GENERATE_IMAGE_DECLARATION = {
+  name: 'generateImage',
+  description:
+    'Generate a new image from a text prompt and the reference (anchor) image the user attached. ' +
+    'Use this when the user wants to create a new image based on their uploaded image (e.g. "make it watercolor", "turn this into a logo", "generate a variation"). ' +
+    'The prompt should describe the desired transformation or style; the model will use the attached image as the anchor/reference.',
+  parameters: {
+    type: 'OBJECT',
+    properties: {
+      prompt: {
+        type: 'STRING',
+        description: 'Clear description of the image to generate, including style or transformation (e.g. "Watercolor painting style", "As a minimalist logo").',
+      },
+    },
+    required: ['prompt'],
+  },
+};
+
 // ── Parse a CSV line, respecting quoted fields ────────────────────────────────
 
 const parseLine = (line) => {
@@ -255,16 +343,128 @@ export const computeDatasetSummary = (rows, headers) => {
 };
 
 // ── Client-side tool executor ─────────────────────────────────────────────────
+// sessionJsonString: optional JSON string (YouTube channel data) for plot_metric_vs_time
 
-export const executeTool = (toolName, args, rows) => {
-  const availableHeaders = rows.length ? Object.keys(rows[0]) : [];
-  console.group(`[CSV Tool] ${toolName}`);
+function getVideosFromSessionJson(sessionJsonString) {
+  if (!sessionJsonString || typeof sessionJsonString !== 'string') return null;
+  try {
+    const parsed = JSON.parse(sessionJsonString);
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && Array.isArray(parsed.videos)) return parsed.videos;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function formatTimeLabel(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export const executeTool = (toolName, args, rows, sessionJsonString = null) => {
+  const availableHeaders = rows?.length ? Object.keys(rows[0]) : [];
+  const videos = getVideosFromSessionJson(sessionJsonString);
+  console.group(`[Tool] ${toolName}`);
   console.log('args:', args);
-  console.log('rows loaded:', rows.length);
-  console.log('available headers:', availableHeaders);
+  console.log('rows:', rows?.length ?? 0, 'videos:', videos?.length ?? 0);
   console.groupEnd();
 
   switch (toolName) {
+    case 'plot_metric_vs_time': {
+      if (!videos?.length) {
+        return { error: 'No channel video data loaded. Please load YouTube channel JSON first (e.g. from the YouTube Channel Download tab).' };
+      }
+      const metric = args.metric && String(args.metric).trim();
+      if (!metric) return { error: 'metric is required (e.g. viewCount, likeCount, commentCount)' };
+      const first = videos[0];
+      if (first[metric] === undefined) {
+        const keys = Object.keys(first).filter((k) => typeof first[k] === 'number' || (typeof first[k] === 'string' && /^\d+$/.test(first[k])));
+        return { error: `Unknown metric "${metric}". Available numeric/time fields: ${keys.join(', ')}` };
+      }
+      const chartData = videos
+        .map((v) => ({
+          time: formatTimeLabel(v.publishedAt),
+          timeSort: new Date(v.publishedAt || 0).getTime(),
+          [metric]: typeof v[metric] === 'number' ? v[metric] : parseInt(v[metric], 10) || 0,
+        }))
+        .sort((a, b) => a.timeSort - b.timeSort);
+      return {
+        _chartType: 'metric_vs_time',
+        data: chartData,
+        metricColumn: metric,
+        timeColumn: 'publishedAt',
+      };
+    }
+
+    case 'compute_stats_json': {
+      if (!videos?.length) {
+        return { error: 'No channel video data loaded. Please load YouTube channel JSON first (e.g. from the YouTube Channel Download tab).' };
+      }
+      const col = args.column && String(args.column).trim();
+      if (!col) return { error: 'column is required (e.g. viewCount, likeCount, commentCount, durationSeconds)' };
+      const first = videos[0];
+      if (first[col] === undefined) {
+        const keys = Object.keys(first).filter((k) => typeof first[k] === 'number' || (typeof first[k] === 'string' && /^\d+$/.test(first[k])));
+        return { error: `Unknown column "${col}". Available numeric fields: ${keys.join(', ')}` };
+      }
+      const vals = videos
+        .map((v) => (typeof v[col] === 'number' ? v[col] : parseInt(v[col], 10)))
+        .filter((n) => !isNaN(n));
+      if (!vals.length) {
+        return { error: `No numeric values found for "${col}".` };
+      }
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const sorted = [...vals].sort((a, b) => a - b);
+      const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length;
+      return {
+        column: col,
+        count: vals.length,
+        mean: fmt(mean),
+        median: fmt(median(sorted)),
+        std: fmt(Math.sqrt(variance)),
+        min: Math.min(...vals),
+        max: Math.max(...vals),
+      };
+    }
+
+    case 'play_video': {
+      if (!videos?.length) {
+        return { error: 'No channel video data loaded. Please load YouTube channel JSON first (e.g. from the YouTube Channel Download tab).' };
+      }
+      const { ordinal, title_contains, most_viewed } = args || {};
+      let chosen = null;
+      if (most_viewed === true) {
+        chosen = [...videos].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))[0];
+      } else if (title_contains && String(title_contains).trim()) {
+        const q = String(title_contains).trim().toLowerCase();
+        chosen = videos.find((v) => (v.title || '').toLowerCase().includes(q));
+        if (!chosen) {
+          return { error: `No video title contains "${title_contains}". Try a different phrase or use ordinal (e.g. first, second).` };
+        }
+      } else if (ordinal != null && Number(ordinal) >= 1) {
+        const idx = Math.floor(Number(ordinal)) - 1;
+        chosen = videos[idx] || null;
+        if (!chosen) {
+          return { error: `There are ${videos.length} videos; ordinal ${ordinal} is out of range. Use 1 to ${videos.length}.` };
+        }
+      } else {
+        return { error: 'Specify which video: use ordinal (e.g. 1 for first), title_contains (e.g. "asbestos"), or most_viewed: true.' };
+      }
+      const videoId = chosen.videoId || chosen.video_id;
+      const title = chosen.title || 'Video';
+      const videoUrl = chosen.videoUrl || `https://www.youtube.com/watch?v=${videoId}`;
+      const thumbnailUrl = videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null;
+      return {
+        _videoCard: true,
+        videoId,
+        title,
+        videoUrl,
+        thumbnailUrl,
+      };
+    }
+
     case 'compute_column_stats': {
       const col = resolveCol(rows, args.column);
       console.log(`[compute_column_stats] resolved column: "${args.column}" → "${col}"`);

@@ -889,6 +889,100 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* ── Generated images (generateImage tool) ───────────────────────────── */
+
+.chat-msg-generated-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.generated-image-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.generated-image-thumb {
+  max-width: 280px;
+  max-height: 280px;
+  border-radius: 10px;
+  object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+}
+
+.generated-image-thumb:hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.generated-image-download {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+}
+
+.generated-image-download:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ── Enlarged image lightbox ─────────────────────────────────────────── */
+
+.chat-image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  cursor: pointer;
+}
+
+.chat-image-lightbox-img {
+  max-width: 95vw;
+  max-height: 95vh;
+  object-fit: contain;
+  border-radius: 8px;
+  cursor: default;
+}
+
+.chat-image-lightbox-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-image-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* ── Video cards (play_video tool) ──────────────────────────────────── */
+
+.chat-msg-video-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0.75rem 0;
+}
+
 /* ── Tool calls log ─────────────────────────────────────────────────── */
 .tool-calls-details {
   margin: 0.75rem 0 0.25rem;

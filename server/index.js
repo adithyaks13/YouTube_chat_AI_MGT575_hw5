@@ -47,7 +47,7 @@ app.get('/api/status', async (req, res) => {
 
 app.post('/api/users', async (req, res) => {
   try {
-    const { username, password, email } = req.body;
+    const { username, password, email, firstName, lastName } = req.body;
     if (!username || !password)
       return res.status(400).json({ error: 'Username and password required' });
     const name = String(username).trim().toLowerCase();
@@ -58,6 +58,8 @@ app.post('/api/users', async (req, res) => {
       username: name,
       password: hashed,
       email: email ? String(email).trim().toLowerCase() : null,
+      firstName: firstName ? String(firstName).trim() : null,
+      lastName: lastName ? String(lastName).trim() : null,
       createdAt: new Date().toISOString(),
     });
     res.json({ ok: true });
@@ -76,7 +78,12 @@ app.post('/api/users/login', async (req, res) => {
     if (!user) return res.status(401).json({ error: 'User not found' });
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) return res.status(401).json({ error: 'Invalid password' });
-    res.json({ ok: true, username: name });
+    res.json({
+      ok: true,
+      username: name,
+      firstName: user.firstName || null,
+      lastName: user.lastName || null,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -151,7 +158,7 @@ app.patch('/api/sessions/:id/title', async (req, res) => {
 
 app.post('/api/messages', async (req, res) => {
   try {
-    const { session_id, role, content, imageData, charts, toolCalls } = req.body;
+    const { session_id, role, content, imageData, charts, toolCalls, generatedImages, videoCards } = req.body;
     if (!session_id || !role || content === undefined)
       return res.status(400).json({ error: 'session_id, role, content required' });
     const msg = {
@@ -163,6 +170,8 @@ app.post('/api/messages', async (req, res) => {
       }),
       ...(charts?.length && { charts }),
       ...(toolCalls?.length && { toolCalls }),
+      ...(generatedImages?.length && { generatedImages }),
+      ...(videoCards?.length && { videoCards }),
     };
     await db.collection('sessions').updateOne(
       { _id: new ObjectId(session_id) },
@@ -198,11 +207,97 @@ app.get('/api/messages', async (req, res) => {
           : undefined,
         charts: m.charts?.length ? m.charts : undefined,
         toolCalls: m.toolCalls?.length ? m.toolCalls : undefined,
+        generatedImages: m.generatedImages?.length ? m.generatedImages : undefined,
+        videoCards: m.videoCards?.length ? m.videoCards : undefined,
       };
     });
     res.json(msgs);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Generate Image (Gemini image-generation model) ───────────────────────────
+
+const GEMINI_KEY = process.env.REACT_APP_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+const GEMINI_IMAGE_MODEL = 'gemini-2.0-flash-exp-image-generation';
+
+app.post('/api/generate-image', async (req, res) => {
+  try {
+    const { prompt, imageBase64, mimeType } = req.body || {};
+    if (!prompt || typeof prompt !== 'string') {
+      return res.status(400).json({ error: 'prompt is required' });
+    }
+    if (!GEMINI_KEY) {
+      return res.status(503).json({ error: 'Gemini API key not configured' });
+    }
+    const parts = [{ text: prompt.trim() }];
+    if (imageBase64 && typeof imageBase64 === 'string') {
+      parts.push({
+        inlineData: {
+          mimeType: mimeType === 'image/jpeg' || mimeType === 'image/webp' ? mimeType : 'image/png',
+          data: imageBase64.replace(/^data:image\/\w+;base64,/, ''),
+        },
+      });
+    }
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent?key=${GEMINI_KEY}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          responseModalities: ['TEXT', 'IMAGE'],
+        },
+      }),
+    });
+    const data = await response.json();
+    const errMsg = data.error?.message || data.candidates?.[0]?.content?.parts?.find(p => p.finishReason === 'SAFETY') && 'Blocked by safety filter';
+    if (data.error) {
+      return res.status(400).json({ error: data.error.message || 'Image generation failed' });
+    }
+    const imagePart = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData && p.inlineData.data);
+    if (!imagePart?.inlineData) {
+      return res.status(502).json({ error: errMsg || 'No image in response' });
+    }
+    res.json({
+      imageBase64: imagePart.inlineData.data,
+      mimeType: imagePart.inlineData.mimeType || 'image/png',
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Image generation failed' });
+  }
+});
+
+// ── YouTube Channel Data ────────────────────────────────────────────────────
+
+const { fetchChannelData } = require('./youtubeService');
+
+app.post('/api/youtube/channel-data', async (req, res) => {
+  const { channelUrl, maxVideos } = req.body || {};
+  const max = Math.min(100, Math.max(1, parseInt(maxVideos, 10) || 10));
+  if (!channelUrl || typeof channelUrl !== 'string') {
+    return res.status(400).json({ error: 'channelUrl is required' });
+  }
+  res.setHeader('Content-Type', 'application/x-ndjson');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  const send = (obj) => {
+    res.write(JSON.stringify(obj) + '\n');
+    res.flush?.();
+  };
+
+  try {
+    const data = await fetchChannelData(channelUrl, max, (p) => {
+      send({ type: 'progress', current: p.current, total: p.total, message: p.message });
+    });
+    send({ type: 'result', data });
+  } catch (err) {
+    send({ type: 'error', error: err.message || String(err) });
+  } finally {
+    res.end();
   }
 });
 

@@ -1,0 +1,180 @@
+.yt-download-layout {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  background: #0d1117;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.yt-download-sidebar {
+  width: 268px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1rem;
+}
+
+.yt-sidebar-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 1rem;
+  color: #fff;
+}
+
+.yt-sidebar-nav {
+  margin-bottom: auto;
+}
+
+.yt-nav-link {
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.yt-nav-link:hover {
+  color: #fff;
+}
+
+.yt-nav-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.yt-sidebar-footer {
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.yt-sidebar-logout {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.85);
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.yt-sidebar-logout:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.yt-download-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2rem;
+}
+
+.yt-download-header {
+  margin-bottom: 1.5rem;
+}
+
+.yt-download-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.yt-download-subtitle {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.95rem;
+  margin: 0;
+  max-width: 560px;
+}
+
+.yt-download-form-card {
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.yt-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.yt-input {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.yt-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.yt-input-narrow {
+  width: 6rem;
+}
+
+.yt-download-btn {
+  margin-top: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background: #238636;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yt-download-btn:hover:not(:disabled) {
+  background: #2ea043;
+}
+
+.yt-download-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.yt-progress-wrap {
+  margin-top: 1rem;
+}
+
+.yt-progress-bar {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.yt-progress-fill {
+  height: 100%;
+  background: #238636;
+  border-radius: 4px;
+  transition: width 0.2s ease;
+}
+
+.yt-progress-text {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.yt-message {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  padding: 0.5rem 0;
+}
+
+.yt-error {
+  color: #f85149;
+}
+
+.yt-success {
+  color: #3fb950;
+}

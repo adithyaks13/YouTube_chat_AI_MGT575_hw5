@@ -5,3 +5,46 @@
 .App {
   min-height: 100vh;
 }
+
+.app-logged-in {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-tabs {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0;
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 0.5rem 0 0;
+}
+
+.app-tab {
+  padding: 0.75rem 1.25rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.app-tab:hover {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.app-tab.active {
+  color: #fff;
+  border-bottom-color: #238636;
+}
+
+.app-logged-in .chat-layout,
+.app-logged-in .yt-download-layout {
+  flex: 1;
+  min-height: 0;
+}

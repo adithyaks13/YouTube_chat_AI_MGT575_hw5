@@ -1,0 +1,110 @@
+.metric-time-chart-wrap {
+  margin: 0.75rem 0;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.metric-time-chart-wrap:hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.metric-time-chart {
+  padding: 0.75rem 0.5rem 0.5rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.metric-time-chart-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.metric-time-chart-large .metric-time-chart-title {
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.metric-time-tooltip {
+  background: rgba(15, 15, 35, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.82rem;
+  color: #e2e8f0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.metric-time-tooltip-label {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.metric-time-tooltip-value {
+  margin: 0;
+}
+
+.metric-time-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  cursor: pointer;
+}
+
+.metric-time-lightbox-inner {
+  background: rgba(20, 22, 28, 0.98);
+  border-radius: 12px;
+  padding: 1.5rem;
+  max-width: 95vw;
+  max-height: 95vh;
+  overflow: auto;
+  cursor: default;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.metric-time-lightbox-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.metric-time-download-btn,
+.metric-time-close-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+}
+
+.metric-time-download-btn {
+  background: #238636;
+  color: #fff;
+}
+
+.metric-time-download-btn:hover {
+  background: #2ea043;
+}
+
+.metric-time-close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.metric-time-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}

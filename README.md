@@ -18,6 +18,7 @@ Create a `.env` file in the project root with:
 | `REACT_APP_GEMINI_API_KEY` | Yes | Frontend (baked in at build) | Google Gemini API key. Get one at [Google AI Studio](https://aistudio.google.com/apikey). |
 | `REACT_APP_MONGODB_URI` | Yes | Backend | MongoDB Atlas connection string. Format: `mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/` |
 | `REACT_APP_API_URL` | Production only | Frontend (baked in at build) | Full URL of the backend, e.g. `https://your-backend.onrender.com`. Leave blank for local dev (proxy handles it). |
+| `YOUTUBE_API_KEY` | For YouTube tab | Backend | YouTube Data API v3 key. [Create one](https://console.cloud.google.com/apis/credentials) and enable YouTube Data API v3. Used by the "YouTube Channel Download" tab. |
 
 The backend also accepts `MONGODB_URI` or `REACT_APP_MONGO_URI` as the MongoDB connection string if you prefer those names.
 
@@ -27,6 +28,7 @@ The backend also accepts `MONGODB_URI` or `REACT_APP_MONGO_URI` as the MongoDB c
 REACT_APP_GEMINI_API_KEY=AIzaSy...
 REACT_APP_MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/
 # REACT_APP_API_URL not needed locally — the dev server proxies /api to localhost:3001
+# YOUTUBE_API_KEY=your_youtube_api_key   # optional; required for YouTube Channel Download tab
 ```
 
 ## MongoDB Setup
@@ -211,6 +213,8 @@ All packages are installed via `npm install`. Key dependencies:
 ---
 
 ## Features
+
+- **YouTube Channel Download (tab)** – After login, open the "YouTube Channel Download" tab. Enter a channel URL (e.g. `https://www.youtube.com/@veritasium`), set max videos (1–100, default 10), and click "Download Channel Data". The app fetches metadata (title, description, transcript if available, duration, release date, view/like/comment counts, video URL) and lets you download a JSON file. A progress bar shows status. To pre-generate sample data for Veritasium (10 videos) into `public/veritasium-channel-data.json`, set `YOUTUBE_API_KEY` in `.env` and run: `npm run download-veritasium`.
 
 - **Create account / Login** – Username + password, hashed with bcrypt
 - **Session-based chat history** – Each conversation is a separate session; sidebar lists all chats with delete option
